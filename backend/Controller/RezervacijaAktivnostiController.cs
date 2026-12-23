@@ -26,6 +26,42 @@ public class RezervacijaAktivnostiController(TravellRepository repository) : Con
         return Ok(p);
     }
 
+    [HttpPost("KreirajRezervaciju")]
+    public async Task<IActionResult> KreirajRezervaciju([FromBody] NovaRezervacijaAktivnostiDTO zahtev)
+    {
+        var dozvoljeneKategorije = new[]
+        {
+            "Znamenitosti", "Muzeji", "Plaza", "Restoran", "Dogadjaj"
+        };
 
+        if (zahtev.IdPutnika <= 0 || zahtev.IdAktivnosti <= 0 ||
+            zahtev.BrojOsoba < 1 || zahtev.BrojOsoba > 20)
+        {
+            return BadRequest("Izabrani putnik, aktivnost i broj osoba moraju biti ispravni.");
+        }
+
+        if (string.IsNullOrWhiteSpace(zahtev.TipAktivnosti) ||
+            !dozvoljeneKategorije.Contains(zahtev.TipAktivnosti))
+        {
+            return BadRequest("Nepoznata kategorija aktivnosti.");
+        }
+
+        if (zahtev.DatumPosete == default)
+            return BadRequest("Datum posete je obavezan.");
+
+        if (zahtev.DatumPosete.Date < DateTime.Today)
+            return BadRequest("Datum posete ne moze biti u proslosti.");
+
+        var rezultat = await repository.KreirajPovezanuRezervacijuAktivnostiAsync(zahtev);
+        var rezervacija = rezultat.FirstOrDefault();
+
+        if (rezervacija == null)
+        {
+            return NotFound(
+                "Putnik ili aktivnost nisu pronadjeni, ili datum posete nije u terminu izabranog dogadjaja.");
+        }
+
+        return Ok(rezervacija);
+    }
 
 }
